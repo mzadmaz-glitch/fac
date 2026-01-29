@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Full Medical Dashboard Simulation (Automation Target)</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ================= GLOBAL RESET ================= */
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #f3f4f6;
+            margin: 0; padding: 0;
+            display: flex; min-height: 100vh;
+            color: rgba(0, 0, 0, 0.87);
+        }
+
+        /* ================= SIDEBAR & LAYOUT (Visual Only) ================= */
+        .sidebar {
+            width: 260px; background-color: #111827; color: #fff;
+            display: flex; flex-direction: column; position: fixed; height: 100%; left: 0; top: 0; z-index: 10;
+        }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); font-weight: bold; display: flex; align-items: center; gap: 10px; }
+        .nav-list { list-style: none; padding: 0; margin: 10px 0; }
+        .nav-item { padding: 12px 20px; display: flex; align-items: center; color: #b0b8c4; font-size: 0.9rem; }
+        .nav-item.active { background-color: rgba(25, 118, 210, 0.15); color: #90caf9; border-left: 4px solid #90caf9; }
+        .nav-icon { margin-right: 15px; font-size: 20px; }
+        
+        .main-content { margin-left: 260px; flex-grow: 1; display: flex; flex-direction: column; width: calc(100% - 260px); }
+        .top-header { background: #fff; height: 64px; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0px 2px 4px -1px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 5; }
+        .content-scroll { padding: 24px; padding-bottom: 100px; overflow-y: auto; }
+
+        /* ================= CARDS ================= */
+        .card { background: #fff; border-radius: 4px; box-shadow: 0px 2px 1px -1px rgba(0,0,0,0.2), 0px 1px 1px 0px rgba(0,0,0,0.14); margin-bottom: 24px; overflow: hidden; }
+        .card-header { padding: 16px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; background: #fff; }
+        .card-header:hover { background-color: #f9f9f9; }
+        .card-title { font-size: 1.1rem; color: #1976d2; font-weight: 500; margin: 0; }
+        .card-body { padding: 0 16px 16px 16px; display: block; }
+        .card-body.collapsed { display: none; }
+        
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; padding-top: 10px; }
+        .info-item label { display: block; font-size: 0.75rem; color: rgba(0, 0, 0, 0.6); margin-bottom: 4px; }
+        .info-item span { display: block; font-size: 0.9rem; font-weight: 400; }
+
+        .form-row { display: flex; gap: 20px; align-items: flex-start; margin-top: 10px; }
+        .form-col { flex: 1; }
+        .form-col-small { flex: 0 0 250px; }
+
+        /* ================= TARGET ELEMENTS STYLING (AUTOMATION) ================= */
+        
+        /* 1. UPLOAD AREA Styles */
+        .upload-box {
+            border: 1px dashed rgba(0, 0, 0, 0.23);
+            border-radius: 4px; padding: 20px; text-align: center; background: #fafafa;
+            cursor: pointer; display: flex; flex-direction: column; align-items: center;
+        }
+        .upload-box.has-file { border-style: solid; border-color: #2e7d32; background-color: rgba(46, 125, 50, 0.04); }
+
+        /* Target the exact Browse Button Class */
+        .css-zkvbm9 {
+            color: #1976d2; text-decoration: underline; background: none; border: none;
+            font-size: 1rem; cursor: pointer; padding: 0; font-family: inherit;
+        }
+
+        /* 2. DROPDOWN Styles (Renamed to match MuiSelect-root) */
+        
+        /* Trigger (Simulating the Select box with the NEW CLASS NAME) */
+        .MuiSelect-root {
+            width: 100%; padding: 16.5px 14px; border-radius: 4px;
+            border: 1px solid rgba(0, 0, 0, 0.23); background-color: #fff;
+            display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+            font-size: 1rem; color: rgba(0, 0, 0, 0.87);
+        }
+        .MuiSelect-root:focus { 
+            outline: none; border-color: #1976d2; border-width: 2px; padding: 15.5px 13px; 
+        }
+        .MuiSelect-root:hover { border-color: rgba(0, 0, 0, 0.87); }
+
+        .mui-select-arrow {
+            width: 24px; height: 24px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='rgba(0, 0, 0, 0.54)'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        /* Dropdown List Container */
+        .custom-dropdown-list {
+            position: absolute; top: 100%; left: 0; width: 100%;
+            background: #fff; border-radius: 4px;
+            box-shadow: 0px 5px 5px -3px rgba(0,0,0,0.2), 0px 8px 10px 1px rgba(0,0,0,0.14);
+            z-index: 1000; list-style: none; padding: 8px 0; margin-top: 2px;
+            display: none;
+        }
+        .custom-dropdown-list.open { display: block; }
+
+        /* Target the exact List Item Class (.css-i76njs) */
+        .css-i76njs {
+            padding: 6px 16px; cursor: pointer; font-size: 1rem; color: rgba(0, 0, 0, 0.87);
+            line-height: 1.5; min-height: 36px; display: flex; align-items: center;
+        }
+        .css-i76njs:hover { background-color: rgba(0, 0, 0, 0.04); }
+
+        /* 3. FOOTER & BUTTONS Styles */
+        .sticky-footer-wrapper {
+            position: fixed; bottom: 0; right: 0; width: calc(100% - 260px);
+            padding: 16px 24px; z-index: 100; pointer-events: none;
+        }
+
+        /* Timer Bar */
+        .timer-bar {
+            background-color: #ed6c02; color: #fff; padding: 6px 16px; border-radius: 4px;
+            display: flex; align-items: center; box-shadow: 0px 6px 10px rgba(0,0,0,0.14);
+            pointer-events: auto; transition: opacity 0.5s;
+        }
+        /* Target the exact Timer Message Class */
+        .css-1xsto0d { flex-grow: 1; font-size: 0.9rem; padding: 8px 0; }
+
+        /* Action Buttons Area */
+        .action-buttons {
+            display: flex; justify-content: flex-end; gap: 16px; background: #fff;
+            padding: 16px; border-top: 1px solid #eee; pointer-events: auto;
+            opacity: 0; transform: translateY(100%); transition: opacity 0.4s, transform 0.4s;
+            position: absolute; bottom: 0; left: 0; width: 100%; box-sizing: border-box;
+        }
+        .timer-bar.hide { opacity: 0; transform: translateY(20px); pointer-events: none; }
+        .action-buttons.show { opacity: 1; transform: translateY(0); }
+
+        /* CRITICAL: Mapping the weird generated class names to visible styles */
+        
+        /* ACCEPT Button (.css-1ja3u6y) */
+        .css-1ja3u6y {
+            background-color: #1976d2; color: #fff; border: none; border-radius: 4px;
+            padding: 6px 16px; font-weight: 500; text-transform: uppercase; cursor: pointer;
+            box-shadow: 0px 3px 1px -2px rgba(0,0,0,0.2); font-family: inherit; font-size: 0.875rem;
+        }
+        .css-1ja3u6y:hover { background-color: #1565c0; }
+
+        /* REJECT Button (.css-13k25r5) */
+        .css-13k25r5 {
+            background-color: #d32f2f; color: #fff; border: none; border-radius: 4px;
+            padding: 6px 16px; font-weight: 500; text-transform: uppercase; cursor: pointer;
+            box-shadow: 0px 3px 1px -2px rgba(0,0,0,0.2); font-family: inherit; font-size: 0.875rem;
+        }
+        .css-13k25r5:hover { background-color: #c62828; }
+
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <span class="material-icons">local_hospital</span> <span>MEDICAL PORTAL</span>
+        </div>
+        <ul class="nav-list">
+            <li class="nav-item active"><span class="material-icons nav-icon">assignment</span> Referral Details</li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-header">
+            <span class="page-title">Referral Details</span>
+            <div class="status-badge">PENDING</div>
+        </header>
+
+        <div class="content-scroll">
+            <div class="card">
+                <div class="card-header" onclick="toggleCard(this)"><h3 class="card-title">Patient Information</h3></div>
+                <div class="card-body"><div class="info-grid"><div class="info-item"><label>Name</label><span>Walaa Alotaibi</span></div></div></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header" onclick="toggleCard(this)">
+                    <h3 class="card-title">File Upload & Decision</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-row">
+                        <div class="form-col-small">
+                            <label style="display:block; margin-bottom:8px; font-size:0.85rem; color:rgba(0,0,0,0.6);">Action Category</label>
+                            
+                            <div style="position:relative;">
+                                <div class="MuiSelect-root" role="button" aria-haspopup="listbox" onclick="toggleDropdown()" id="dropdownTrigger">
+                                    <span id="selectedValue">Select...</span>
+                                    <div class="mui-select-arrow"></div>
+                                </div>
+
+                                <ul id="dropdownOptions" class="custom-dropdown-list">
+                                    <li class="MuiButtonBase-root MuiMenuItem-root MuiMenuItem-gutters MuiMenuItem-root MuiMenuItem-gutters css-i76njs" tabindex="0" role="option" aria-selected="false" data-value="acceptance" onclick="selectOption('acceptance', 'Acceptance')">Acceptance</li>
+                                    <li class="MuiButtonBase-root MuiMenuItem-root MuiMenuItem-gutters MuiMenuItem-root MuiMenuItem-gutters css-i76njs" tabindex="0" role="option" aria-selected="false" data-value="rejection" onclick="selectOption('rejection', 'Rejection')">Rejection</li>
+                                </ul>
+                            </div>
+                            <input type="hidden" id="decisionValue" value="">
+                        </div>
+                        
+                        <div class="form-col upload-box" id="uploadBoxArea" onclick="triggerUpload()">
+                            <input type="file" id="fileInput" style="display: none;">
+                            <span id="uploadIcon" class="material-icons" style="font-size: 40px; color: #1976d2; margin-bottom: 8px;">cloud_upload</span>
+                            <p id="uploadMainText" style="margin:0;">
+                                <button class="MuiTypography-root MuiTypography-body2 MuiLink-root MuiLink-underlineAlways MuiLink-button css-zkvbm9" onclick="event.stopPropagation(); triggerUpload();">browse</button>
+                            </p>
+                            <span id="uploadSubText" style="font-size:0.75rem; color:rgba(0,0,0,0.6); margin-top:5px;">Allowed: .pdf, .jpeg, .png</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div> 
+        
+        <div class="sticky-footer-wrapper">
+            
+            <div id="timerBar" class="timer-bar">
+                <span class="material-icons" style="margin-right: 12px;">warning</span>
+                <div class="MuiAlert-message css-1xsto0d">
+                    Waiting period active. Time remaining: <strong id="timerDisplay" style="text-decoration: underline;">00:30</strong>
+                </div>
+            </div>
+
+            <div id="actionFooter" class="action-buttons">
+                <button class="MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-containedError MuiButton-sizeSmall MuiButton-containedSizeSmall css-13k25r5" tabindex="0" type="button" onclick="handleReject()">Reject Referral</button>
+                
+                <button class="MuiButtonBase-root MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeSmall MuiButton-containedSizeSmall MuiButton-root MuiButton-contained MuiButton-containedPrimary MuiButton-sizeSmall MuiButton-containedSizeSmall css-1ja3u6y" tabindex="0" type="button" onclick="handleAccept()">Accept Referral</button>
+            </div>
+
+        </div>
+
+    </main>
+
+    <script>
+        // --- UI Logic (Dropdown, Card, Upload) ---
+        function toggleCard(header) { header.nextElementSibling.classList.toggle('collapsed'); }
+        
+        function toggleDropdown() { 
+            document.getElementById('dropdownOptions').classList.toggle('open'); 
+        }
+        
+        function selectOption(val, txt) {
+            document.getElementById('decisionValue').value = val;
+            document.getElementById('selectedValue').textContent = txt;
+            document.getElementById('dropdownOptions').classList.remove('open');
+        }
+
+        const fileInput = document.getElementById('fileInput');
+        function triggerUpload() { fileInput.click(); }
+        fileInput.addEventListener('change', function() {
+            if(this.files[0]) {
+                document.getElementById('uploadMainText').innerHTML = `<b>${this.files[0].name}</b>`;
+                document.getElementById('uploadBoxArea').classList.add('has-file');
+                document.getElementById('uploadIcon').textContent = 'description';
+            }
+        });
+
+        // --- TIMER LOGIC ---
+        const DURATION = 30; 
+        const KEY = 'referral_timer_end';
+        const display = document.getElementById('timerDisplay');
+        
+        function startTimer() {
+            let target = localStorage.getItem(KEY);
+            if(!target) {
+                target = Date.now() + (DURATION * 1000);
+                localStorage.setItem(KEY, target);
+            }
+            
+            // Initial Display
+            let initialLeft = Math.ceil((target - Date.now())/1000);
+            if(initialLeft < 0) initialLeft = 0;
+            const m = Math.floor(initialLeft / 60);
+            const s = initialLeft % 60;
+            display.textContent = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+
+            const interval = setInterval(() => {
+                const left = target - Date.now();
+                if(left <= 0) {
+                    clearInterval(interval);
+                    localStorage.removeItem(KEY);
+                    document.getElementById('timerBar').classList.add('hide');
+                    setTimeout(() => {
+                        document.getElementById('timerBar').style.display = 'none';
+                        document.getElementById('actionFooter').classList.add('show');
+                    }, 500);
+                }
+            }, 1000);
+        }
+        
+        startTimer();
+
+        // --- Alerts ---
+        function handleReject() { alert("Automation Check: Reject Clicked"); }
+        function handleAccept() { alert("Automation Check: Accept Clicked"); }
+
+    </script>
+</body>
+</html>
